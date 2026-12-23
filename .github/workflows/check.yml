@@ -1,0 +1,56 @@
+name: check
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  certificates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sha256sum --check --quiet SHA256SUMS
+      - run: python check/verify.py
+      - run: python check/verify_second.py check/data
+      - run: python check/three_blocks.py
+      - run: python check/equality.py
+  lean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          build: "true"
+          use-mathlib-cache: "true"
+      - name: Axioms of the theorems
+        run: |
+          cat > /tmp/Axioms.lean <<'END'
+          import GapFive
+          import Extremal
+          import Blocks3
+          #print axioms CorrelationGap.simultaneous
+          #print axioms CorrelationGap.gap_five
+          #print axioms CorrelationGap.three_blocks
+          #print axioms CorrelationGap.corollary_four
+          #print axioms CorrelationGap.equality
+          #print axioms CorrelationGap.extremal
+          #print axioms CorrelationGap.extremal_law
+          END
+          lake env lean /tmp/Axioms.lean | tee /tmp/axioms.txt
+          test "$(grep -c 'depends on axioms: \[propext, Classical.choice, Quot.sound\]' /tmp/axioms.txt)" -eq 7
+  core-and-altered-copies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: "false"
+          build: "false"
+          use-mathlib-cache: "false"
+      - run: python3 lean/build_core.py "$(lean --print-prefix)/bin/lean" /tmp/core 3

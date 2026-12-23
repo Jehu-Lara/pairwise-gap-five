@@ -1,0 +1,403 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[letterpaper,margin=1.1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\usepackage{xcolor}
+\hypersetup{pdftitle={The pairwise independent correlation gap for five elements},pdfauthor={Reperta Laboratory, Jehu Lara}}
+\setlength{\emergencystretch}{2em}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{question}{Question}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+\newcommand{\E}{\mathbb E}
+\newcommand{\R}{\mathbb R}
+\newcommand{\one}{\mathbf 1}
+\title{The pairwise independent correlation gap\\ for five elements}
+\author{Reperta Laboratory \and Jehu Lara}
+\date{23 December 2026\\[2pt]{\small Version 2.1}}
+\begin{document}
+\maketitle
+\begin{abstract}
+The pairwise independent correlation gap of a set function compares its largest expected value over all joint laws with given marginals to its largest expected value over the pairwise independent laws with those marginals. Let $G(n)$ be the largest gap over nonnegative monotone submodular functions on $n$ elements. Ramachandra and Natarajan conjectured that $G(n)\le 4/3$. This is true for $n\le4$ and false for $n=5$, where the exact value was left open. We prove that $G(5)=416/311$. More precisely, every law on the subsets of a five-element set can be replaced by one pairwise independent law with the same marginals that keeps at least the fraction $311/416$ of the expectation of all nonnegative monotone submodular functions at once. We also determine all cases of equality: up to a permutation of the elements and a positive factor, the constant is attained by one function, at one vector of marginals. The proofs reduce the problem to 31 families of sets and settle these with exact rational certificates. For larger $n$ we give a short proof of lower bounds from an explicit family, among them $G(6m+1)\ge 27m/(19m+1)$. All theorems of this paper, including the reduction and the certificates, are formalized in Lean~4.
+\end{abstract}
+
+\noindent{\small\textbf{MSC 2020:} 90C27, 60E15, 68V20.\quad \textbf{Keywords:} correlation gap; pairwise independence; monotone submodular functions; computer-assisted proof; formal verification.}
+
+\section{Introduction}
+
+Let $N=\{1,\dots,n\}$ and let $f:2^N\to\R_{\ge0}$ be monotone and submodular, that is, $f(S)\le f(T)$ for $S\subseteq T$, and $f(S\cup T)+f(S\cap T)\le f(S)+f(T)$ for all $S,T$. We call such functions \emph{admissible}. For a law $P$ on $2^N$ write $\E_Pf=\sum_SP(S)f(S)$, and call $p_i=P(i\in S)$ its marginals. The law is \emph{pairwise independent} if $P(i\in S,\,j\in S)=p_ip_j$ whenever $i\ne j$. For $x\in[0,1]^N$ put
+\begin{align*}
+ f^{+}(x)&=\max\{\E_Pf:\ P\text{ has marginals }x\},\\
+ f^{++}(x)&=\max\{\E_Pf:\ P\text{ is pairwise independent with marginals }x\}.
+\end{align*}
+The maxima exist, since both sets of laws are compact and contain the product law. The ratio $f^+(x)/f^{++}(x)$ is the \emph{pairwise independent correlation gap} of $f$ at $x$. Let $G(n)$ be its supremum over admissible $f$ on $n$ elements and $x\in[0,1]^n$ with $f^{++}(x)>0$. Adding elements of marginal zero shows that $G(n)$ is nondecreasing.
+
+If the denominator is replaced by the expectation under the product law, one obtains the correlation gap of Agrawal, Ding, Saberi and Ye \cite{adsy}. It is at most $e/(e-1)$ for admissible functions \cite{ccpv,adsy}, and at most $1/(1-(1-1/n)^n)$ on $n$ elements \cite{cvz,rn25}. It is used in stochastic and submodular optimization \cite{adsy,cvz}, mechanism design \cite{yan} and the study of matroids \cite{hklv}. Since the product law is pairwise independent, the same bounds hold for $G(n)$. Pairwise independence is a much weaker requirement, and it can be met with small supports, which is why it is used to derandomize algorithms \cite{lw}. One could hope that $G(n)$ is much smaller too.
+
+Ramachandra and Natarajan proved the sharp bound $4/3$ for $f(S)=\min(|S|,1)$ and every $n$ \cite{rn23}. They introduced $G(n)$, proved $G(3)=4/3$ and conjectured that $G(n)\le4/3$ for all $n$ \cite{rn25}. The conjecture fails. With the help of a language model they found a coverage function on five elements with gap at least $640/479$ \cite{rn26}. The same function at other marginals has gap $416/311$ \cite{mm}. For four elements $G(4)=4/3$. This was proved by Laval-Mullen, with an exact finite certificate \cite{lm}, and by Ramachandra \cite{r}, who also proved that $G(n)\to e/(e-1)$ and observed that for $5\le n<\infty$ the precise value remains unknown. We settle the first of these cases.
+
+\begin{theorem}\label{main}
+Let $P$ be a law on the subsets of a five-element set. There is a pairwise independent law $Q$ with the same marginals such that
+\begin{equation}\label{gain}
+ \E_Qf\ \ge\ \frac{311}{416}\,\E_Pf\qquad\text{for every admissible }f.
+\end{equation}
+\end{theorem}
+
+\begin{corollary}\label{ratio}
+$G(5)=416/311$, and the supremum is attained.
+\end{corollary}
+
+The law $Q$ depends on $P$ but not on $f$. By the minimax theorem this is no stronger than the upper bound in the corollary. For fixed $P$ the difference $416\,\E_Qf-311\,\E_Pf$ is affine in $Q$ and in $f$, and both range over compact convex sets if we normalize $f(N)=1$. This equivalence was noted for $n=4$ in \cite{lm}. The simultaneous form is the one that can be proved by mixing laws. The constant exceeds $4/3$ by less than one third of one percent, so little room is left for an argument that is not exact.
+
+The lower bound in Corollary~\ref{ratio} was known. It is also the case $k=l=2$ of a family for which we give a direct proof. Consider coverage by three blocks. The elements are $u_1,\dots,u_k$, $v_1,\dots,v_l$ and $w$. For a set $S$ let $A$ and $B$ be the numbers of elements $u_r$ and $v_s$ in $S$, let $b=\one_{w\in S}$, and put
+\begin{equation}\label{fkl}
+ f_{k,l}(S)=kl-(1-b)(k-A)(l-B).
+\end{equation}
+This counts the pairs $(r,s)$ for which $S$ meets $\{u_r,v_s,w\}$. It is a sum of admissible functions $S\mapsto\min(|S\cap\{u_r,v_s,w\}|,1)$, hence admissible.
+
+\begin{theorem}\label{family}
+Let $k,l\ge1$ and let $\alpha,\beta,\gamma\ge0$ with $\alpha+\beta+\gamma=1$. Let $x$ assign $\alpha$ to each $u_r$, $\beta$ to each $v_s$ and $\gamma$ to $w$. Then $f_{k,l}^+(x)=kl$, and for all integers $i,j$ we have $f_{k,l}^{++}(x)\le V_{ij}$, where
+\begin{align*}
+ 2V_{ij}={}&\tfrac12j(j+1)+\tfrac12k(k-1)\alpha^2+\tfrac12l(l-1)\beta^2-kl\alpha\beta+(2l-j)k\alpha+(2k-j)l\beta\\
+ &+\gamma\bigl[\,2kl+\tfrac12i(i+1)-\tfrac12j(j+1)-(2l+i-j)k\alpha-(2k-i-j-1)l\beta\,\bigr].
+\end{align*}
+\end{theorem}
+
+Suitable choices give the values in Table~\ref{tab}. With all marginals equal to $\frac13$ one obtains a closed form.
+
+\begin{corollary}\label{seven}
+$G(6m+1)\ge\dfrac{27m}{19m+1}$ for every $m\ge1$.
+\end{corollary}
+
+The limit $27/19$ is the bound $1/(1-(1-1/3)^3)$ for mutual independence on three elements. Thus three blocks give gaps arbitrarily close to $27/19=1.421$ from below, still short of the limit $e/(e-1)=1.582$ of $G(n)$.
+
+For $k=l=2$ and $n=5$ this family contains every extremal case. We number the elements so that $w=1$, $\{u_1,u_2\}=\{2,5\}$ and $\{v_1,v_2\}=\{3,4\}$, and let $O$ be the law with
+\begin{equation}\label{O}
+ O(\{1\})=\tfrac{9}{26},\qquad O(\{3,4\})=\tfrac{10}{26},\qquad O(\{2,5\})=\tfrac{7}{26}.
+\end{equation}
+
+\begin{theorem}\label{equal}
+Let $f$ be admissible on five elements and let $x\in[0,1]^5$ with $f^{++}(x)>0$. Then $f^+(x)/f^{++}(x)=416/311$ if and only if, after a permutation of the elements, $f=\lambda f_{2,2}$ with $\lambda>0$ and $x=\frac1{26}(9,7,10,10,7)$. In this case $O$ is the only law with marginals $x$ that attains $f^+(x)$.
+\end{theorem}
+
+The function $f_{2,2}$ has $15$ distinct images under permutations of the elements. Each of them is extremal at exactly two points $x$, which are exchanged by interchanging the two blocks of size two. Up to positive factors there are thus $30$ extremal pairs $(f,x)$.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{rrrrrlll}
+\toprule
+$n$ & $k$ & $l$ & $i$ & $j$ & $(\alpha,\beta,\gamma)$ & $G(n)\ge kl/V_{ij}$ & \\
+\midrule
+5 & 2 & 2 & $-1$ & 1 & $(7,10,9)/26$ & $416/311$ & 1.337621 \\
+6 & 3 & 2 & $0$ & 1 & $(99,95,117)/311$ & $311/230$ & 1.352174 \\
+7 & 3 & 3 & $-1$ & 1 & $(33,43,50)/126$ & $4536/3343$ & 1.356865 \\
+8 & 4 & 3 & $0$ & 2 & $(414,393,416)/1223$ & $2446/1789$ & 1.367244 \\
+9 & 4 & 4 & $-1$ & 2 & $(86,101,105)/292$ & $18688/13609$ & 1.373209 \\
+10 & 5 & 4 & $0$ & 2 & $(631,617,750)/1998$ & $39960/29033$ & 1.376365 \\
+11 & 5 & 5 & $-1$ & 3 & $(25,28,27)/80$ & $8000/5793$ & 1.380977 \\
+12 & 6 & 5 & $0$ & 3 & $(1426,1389,1533)/4348$ & $34784/25113$ & 1.385099 \\
+13 & 6 & 6 & $-1$ & 3 & $(109,121,132)/362$ & $2896/2089$ & 1.386309 \\
+\bottomrule
+\end{tabular}
+\caption{Lower bounds from Theorem~\ref{family}, with $n=k+l+1$. For $n=5$ the bound is the exact value.}\label{tab}
+\end{table}
+
+\paragraph{Method.} The proof of Theorem~\ref{main} follows the plan of the proofs for $n=4$, in the form given by Ramachandra \cite{r}: cover the relevant laws by simplices, write the unknown law $Q$ as a quadratic form in the barycentric coordinates, and certify each coefficient by an identity in the cone of admissible functions. For $n=4$ the plan is applied to all $3{,}008$ nonsingular bases of five subsets, in $183$ classes up to permutation. For $n=5$ there are $556{,}192$ bases of six subsets, in $5{,}734$ classes. The new step is a reduction, valid for all admissible functions at once, that leaves only antichains with affinely independent incidence vectors (Section~\ref{reduce}). These form $31$ maximal classes. Sections~\ref{cross} and \ref{cover} describe the certificates and the subdivision, and Section~\ref{table} the computation. Theorem~\ref{family} is proved in Section~\ref{fam} and Theorem~\ref{equal} in Section~\ref{eqsec}. Section~\ref{formal} describes the formal proof, and Section~\ref{open} contains numerical observations and questions.
+
+\section{Reduction to 31 families}\label{reduce}
+
+Here $N=\{1,\dots,5\}$. Call a law $P$ \emph{good} if some pairwise independent law $Q$ with the same marginals satisfies (\ref{gain}).
+
+\begin{lemma}\label{mix}
+If $P_0$ and $P_1$ are good and their marginals differ in at most one coordinate, then every convex combination of $P_0$ and $P_1$ is good.
+\end{lemma}
+\begin{proof}
+Take the same convex combination of $Q_0$ and $Q_1$. The marginals and (\ref{gain}) are linear in the laws. For $i\ne j$ at least one of $p_i$ and $p_j$ is constant along the segment, so $p_ip_j$ is affine on it, and the pair probabilities are the required ones.
+\end{proof}
+
+\begin{lemma}\label{support}
+If every law supported on an antichain with affinely independent incidence vectors is good, then every law is good.
+\end{lemma}
+\begin{proof}
+Fix a law $P$. Among the laws $L$ with the marginals of $P$ such that $\E_Lf\ge\E_Pf$ for all admissible $f$, choose one that minimizes $\E_L|S|^2$. It exists by compactness, and if $L$ is good, so is $P$.
+
+Suppose that $S\subset T$ both have positive mass under $L$ and that $|T\setminus S|\ge2$. Pick $i\in T\setminus S$ and let $\varepsilon=\min(L(S),L(T))$. Move mass $\varepsilon$ from $S$ to $S\cup\{i\}$ and mass $\varepsilon$ from $T$ to $T\setminus\{i\}$. The marginals do not change. The two new sets have union $T$ and intersection $S$, so by submodularity no expectation $\E f$ decreases. But $\E|S|^2$ decreases by $2\varepsilon(|T|-|S|-1)>0$, a contradiction. Hence any two comparable sets in the support of $L$ differ in one element.
+
+We show by induction on the size of the support that every law $L$ with this last property is good. If the incidence vectors of the support are affinely dependent, there is a nonzero $d$ on the support with $\sum_Sd_S=0$ and $\sum_{S\ni i}d_S=0$ for all $i$. The line $L+td$ leaves the simplex of laws on the support at two points, one with $t<0$ and one with $t>0$. Both are laws with smaller support and the same marginals, and Lemma~\ref{mix} applies. If the support contains $S$ and $S\cup\{i\}$, move their joint mass to $S$ in one law and to $S\cup\{i\}$ in another. Then $L$ is a convex combination of the two, their supports are smaller, and their marginals differ only at $i$. Again Lemma~\ref{mix} applies. In both cases the new supports are contained in the old one, so the property is inherited. If neither case occurs, the support is an antichain with affinely independent incidence vectors.
+\end{proof}
+
+There are $5{,}423$ nonempty antichains of subsets of $N$ whose incidence vectors are affinely independent. Up to permutations of $N$ they form $137$ classes, with $6,13,30,46,36,6$ classes of sizes $1,\dots,6$. A law supported on a subfamily is also a law on the larger family, so it suffices to treat the $31$ classes that are maximal under inclusion. They are listed in Appendix~\ref{list}.
+
+\section{Certificates on a simplex}\label{cross}
+
+Let $P_1,\dots,P_r$ be laws with marginals $p_{ai}$ $(1\le a\le r,\ i\in N)$.
+
+\begin{lemma}\label{bridge}
+Suppose that for each pair $a\le b$, including $a=b$, there is a law $W_{ab}$ on $2^N$ with
+\begin{align}
+ 2\,W_{ab}(i\in S)&=p_{ai}+p_{bi},\label{first}\\
+ 2\,W_{ab}(i\in S,\,j\in S)&=p_{ai}p_{bj}+p_{aj}p_{bi}\qquad(i\ne j),\label{second}\\
+ 832\,\E_{W_{ab}}f&\ge311\,(\E_{P_a}f+\E_{P_b}f)\qquad\text{for every admissible }f.\label{value}
+\end{align}
+Then every convex combination of $P_1,\dots,P_r$ is good.
+\end{lemma}
+\begin{proof}
+Let $P=\sum_at_aP_a$ be a convex combination with marginals $p_i$. Put $W_{ba}=W_{ab}$ and $Q=\sum_{a,b}t_at_bW_{ab}$, where the sum runs over ordered pairs. By (\ref{first}) the marginals of $Q$ are $p_i$. By (\ref{second}) its pair probabilities are $\sum_{a,b}t_at_bp_{ai}p_{bj}=p_ip_j$. Summing (\ref{value}) gives $832\,\E_Qf\ge622\,\E_Pf$, which is (\ref{gain}).
+\end{proof}
+
+For $a\ne b$ the law $W_{ab}$ is in general not pairwise independent. The mixed terms cannot be omitted: two point masses are pairwise independent, but their mixtures usually are not.
+
+Condition (\ref{value}) is certified as follows. Write $e_S$ for the unit mass at $S$, and consider the signed measures
+\begin{align*}
+ r_i&=e_N-e_{N\setminus\{i\}} &&(i\in N),\\
+ r_{Aij}&=e_{A\cup\{i\}}+e_{A\cup\{j\}}-e_A-e_{A\cup\{i,j\}} &&(i<j,\ A\subseteq N\setminus\{i,j\}).
+\end{align*}
+There are $5+80$ of them, and an admissible function has nonnegative integral against each. Suppose that $P_a=u/d$ and $P_b=v/e$, where $u,v$ are nonnegative integer vectors with sums $d,e$. Put $a_i=\sum_{S\ni i}u_S$ and $b_i=\sum_{S\ni i}v_S$. A certificate for the pair consists of a positive integer $\kappa$, integers $w_S\ge0$ for the $32$ subsets, and integers $m_r\ge0$ for the $85$ measures, such that, with $D=832\,de\kappa$,
+\begin{align}
+ \sum_{S}w_S&=D,\qquad \sum_{S\ni i}w_S=416\kappa(ea_i+db_i),\label{m1}\\
+ \sum_{S\ni i,j}w_S&=416\kappa(a_ib_j+a_jb_i)\qquad(i<j),\label{m2}\\
+ w-311\kappa(eu+dv)&=210\,de\kappa\,e_\emptyset+\sum_rm_r\,r.\label{cone}
+\end{align}
+Then $W_{ab}=w/D$ satisfies (\ref{first}) and (\ref{second}) by (\ref{m1}) and (\ref{m2}), and integrating $f$ against (\ref{cone}) gives (\ref{value}), because $f(\emptyset)\ge0$. The coefficient $210$ is forced by the total mass, since $832-622=210$. All conditions are identities between integers.
+
+\section{The subdivision}\label{cover}
+
+For each of the $31$ families the laws supported on it form a simplex whose vertices are point masses. We cover it by smaller simplices to which Lemma~\ref{bridge} applies.
+
+\emph{Bisection.} A simplex with vertices $P_1,\dots,P_r$ is replaced by two: in one, $P_a$ is replaced by the midpoint $\frac12(P_a+P_b)$, and in the other $P_b$ is. If a point has weights $t_a\le t_b$ at these vertices, it lies in the first simplex with weight $2t_a$ at the midpoint and $t_b-t_a$ at $P_b$. The case $t_a\ge t_b$ is symmetric. So the two simplices cover the original one, boundary included.
+
+\emph{One exceptional start.} In family 05 of Appendix~\ref{list} the face spanned by the three sets $\{1\}$, $\{3,4\}$, $\{2,5\}$ contains the law $O$ of (\ref{O}), and also the law $O'$ in which the last two masses are exchanged. These are extremal laws, and equality holds there. Bisection alone would not place them at a vertex. We first cut this face at the midpoint $M$ of $e_{34}$ and $e_{25}$, and then cut each half at the extremal law in it. The three resulting triangles cover the half. To see this, subtract from the weight vector of a point the largest multiple of the weight vector of the extremal law that leaves all weights nonnegative. Some weight becomes zero, so the point is a combination of the extremal law and one edge. Joining the other two sets of the family to each triangle gives six initial simplices for this family.
+
+Altogether there are $36$ initial simplices.
+
+\section{The computation}\label{table}
+
+Bisection of the $36$ initial simplices, to depth at most $21$, leads to $10{,}787$ simplices. They have $203{,}502$ pairs of vertices, which use $14{,}797$ distinct certificates. Appendix~\ref{list} gives the numbers for each family. The largest common denominator $D$ is $359{,}956{,}480$.
+
+The certificates were found by floating-point linear programming followed by rational reconstruction. The search is not part of the proof. What has to be checked is that
+\begin{enumerate}
+\item[(a)] the $31$ families contain, up to permutation, every antichain with affinely independent incidence vectors;
+\item[(b)] the recorded bisections, applied to the initial simplices, produce the recorded simplices;
+\item[(c)] every pair of vertices of every final simplex has a certificate that satisfies (\ref{m1})--(\ref{cone}).
+\end{enumerate}
+A program in the Python standard library checks (a)--(c) in integer arithmetic. A second program, written independently of the first, agrees with it. The formal proof of Section~\ref{formal} checks them again inside Lean.
+
+\begin{proof}[Proof of Theorem~\ref{main}]
+By (b) and Section~\ref{cover}, every law supported on one of the $31$ families lies in a final simplex. By (c) and Lemma~\ref{bridge} it is good. Permutations of $N$ preserve all the notions involved, so by (a) every law supported on an antichain with affinely independent incidence vectors is good. Lemma~\ref{support} completes the proof.
+\end{proof}
+
+\section{Coverage by three blocks}\label{fam}
+
+\begin{proof}[Proof of Theorem~\ref{family}]
+Since $\alpha+\beta+\gamma=1$, there is a law with marginals $x$ that always selects exactly one whole block: all $u_r$ with probability $\alpha$, all $v_s$ with probability $\beta$, and $w$ with probability $\gamma$. For each of these sets $f_{k,l}=kl$, which is the maximum of $f_{k,l}$. Hence $f_{k,l}^+(x)=kl$.
+
+For the upper bound on $f^{++}_{k,l}$ define
+\begin{equation}\label{H}
+ H=2f_{k,l}+\tfrac12(1-b)(A+B-j)(A+B-j-1)+\tfrac12\,b\,(A-B-i)(A-B-i-1).
+\end{equation}
+A product of two consecutive integers is nonnegative, so $H\ge2f_{k,l}$. We claim that $H$ is a polynomial of degree at most two in the indicators of the $n$ elements. For $b=0$ it equals
+\[
+ H_0=2lA+2kB-2AB+\tfrac12(A+B-j)(A+B-j-1),
+\]
+and for $b=1$ it equals $H_1=2kl+\tfrac12(A-B-i)(A-B-i-1)$. The quadratic part of $H_1-H_0$ in $A,B$ is
+\[
+ 2AB+\tfrac12(A-B)^2-\tfrac12(A+B)^2=0 .
+\]
+So $H=H_0+b(H_1-H_0)$, where $H_1-H_0$ has degree one in $A,B$. This proves the claim. The expectation of $H$ is therefore the same for all pairwise independent laws with marginals $x$. From $\E A=k\alpha$, $\E A^2=k\alpha+k(k-1)\alpha^2$, the analogous formulas for $B$, and $\E AB=kl\alpha\beta$, one finds $\E H=2V_{ij}$. Thus $\E f_{k,l}\le V_{ij}$.
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{seven}]
+Take $k=l=3m$, $i=-1$, $j=2m$ and $\alpha=\beta=\gamma=\frac13$. Then
+\begin{align*}
+ 2V_{ij}&=m(2m+1)+\tfrac13m(3m-1)-m^2+8m^2+\tfrac13\bigl[18m^2-m(2m+1)-(4m-1)m-4m^2\bigr]\\
+ &=\tfrac23(19m^2+m),
+\end{align*}
+so $G(6m+1)\ge 9m^2\cdot\dfrac{3}{19m^2+m}=\dfrac{27m}{19m+1}$.
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{ratio}]
+Let $P$ attain $f^+(x)$. Theorem~\ref{main} gives $f^{++}(x)\ge\E_Qf\ge\frac{311}{416}f^+(x)$, so $G(5)\le416/311$. For the other direction take $k=l=2$, $i=-1$, $j=1$ and $(\alpha,\beta,\gamma)=(7,10,9)/26$ in Theorem~\ref{family}. Then $f^+=4$ and $V_{ij}=311/104$, so the gap at this point is at least $416/311$.
+\end{proof}
+
+For this last case the function is that of \cite{rn26} and the marginals are those of \cite{mm}. The integers $i,j$ in Table~\ref{tab} were chosen by minimizing $V_{ij}$, which is a quadratic polynomial in $\alpha$ and $\beta$.
+
+\section{The case of equality}\label{eqsec}
+
+Let $\E_Pf>0$. We call $(P,f)$ \emph{tight} if $416\,\E_Qf\le311\,\E_Pf$ for every pairwise independent law $Q$ with the marginals of $P$. If $f^+(x)/f^{++}(x)=416/311$ and $P$ attains $f^+(x)$, then $(P,f)$ is tight. We show that every tight pair is, up to a permutation of the elements, $(O,\lambda f_{2,2})$ with $\lambda>0$. Two more computations are needed.
+
+\begin{lemma}\label{three}
+Let $P$ be a vertex of one of the $10{,}787$ final simplices, other than $O$ and $O'$. There is a law $W$ that satisfies (\ref{first}) and (\ref{second}) with $P_a=P_b=P$, and $4\,\E_Wf\ge3\,\E_Pf$ for every admissible $f$. No final simplex contains both $O$ and $O'$.
+\end{lemma}
+\begin{proof}
+There are $1{,}704$ such vertices, counted for each family separately. For each of them we give a certificate as in Section~\ref{cross}, with $311$ replaced by $312$ and $210$ by $208$. The second statement is read off from the list of simplices.
+\end{proof}
+
+\begin{lemma}\label{face}
+If $(O,f)$ is tight, then $f=\lambda f_{2,2}$ with $\lambda>0$. The same holds for $O'$.
+\end{lemma}
+\begin{proof}
+Since the function $f_{2,2}$ is invariant under the exchange of the two blocks, it suffices to consider $O$. Let $w$ and $m_r$ be a certificate for $P_a=P_b=O$. Tightness forces equality when $f$ is integrated against (\ref{cone}). Hence $f(\emptyset)=0$, and $\int f\,dr=0$ whenever $m_r>0$. Let $v$ be a signed measure with total mass zero whose first and second moments vanish, supported on the sets with $w_S>0$. Then $w+tv$ defines another pairwise independent law with the marginals of $O$ for all small $t$ of either sign, and tightness gives $\int f\,dv=0$. We give a certificate with $45$ positive multipliers $m_r$, and three measures $v$. The resulting $1+45+3$ linear equations for the $32$ values of $f$ have rank $31$, and $f_{2,2}$ satisfies them.
+\end{proof}
+
+The certificate in the last proof is an average of several, chosen so that as many $m_r$ and $w_S$ as possible are positive. Without the measures $v$ the rank is only $28$.
+
+\begin{proof}[Proof of Theorem~\ref{equal}]
+If $f=\lambda f_{2,2}$ and $x=\frac1{26}(9,7,10,10,7)$, the ratio is $416/311$ by the proof of Corollary~\ref{ratio}. Now let $(P,f)$ be tight.
+
+\emph{Step 1. $P$ is supported on one of the $31$ families.} Write $P=\sum_at_aP_a$ in a final simplex with vertices $P_a$, where all $t_a>0$, and let $Q=\sum_{a,b}t_at_bW_{ab}$ as in Lemma~\ref{bridge}. For the diagonal terms with $P_a\ne O,O'$ take $W_{aa}$ from Lemma~\ref{three}. Then
+\[
+ 832\,\E_Qf\ \ge\ 622\,\E_Pf+\sum_{a:\,P_a\ne O,O'}2\,t_a^2\,\E_{P_a}f ,
+\]
+and tightness gives $\E_{P_a}f=0$ for these $a$. Since $\E_Pf>0$, one of the $P_a$ is $O$ or $O'$, say $O$. If $W$ is any pairwise independent law with the marginals of $O$, we may use it as the diagonal term for $O$, and tightness of $(P,f)$ gives $832\,\E_Wf\le622\,\E_Of$. So $(O,f)$ is tight, and $f=\lambda f_{2,2}$ by Lemma~\ref{face}. This function is positive on nonempty sets, and family 05 does not contain $\emptyset$. Hence no other $P_a$ occurs, and $P=O$.
+
+\emph{Step 2. Any two comparable sets in the support of $P$ differ in one element.} We argue by induction on the size of the support, as in the proof of Lemma~\ref{support}. If that proof does not reduce the support, Step~1 applies after a permutation. Otherwise $P$ is a proper convex combination of laws $P_0$ and $P_1$ with smaller supports, whose marginals differ in at most one coordinate. Mixing the laws given by Theorem~\ref{main} shows that each $(P_i,f)$ is tight or satisfies $\E_{P_i}f=0$. Not both expectations vanish. By induction we may assume that $P_1$ is $O$ and $f=\lambda f_{2,2}$. If $\E_{P_0}f=0$, then $P_0$ is the unit mass at $\emptyset$, and its marginals differ from those of $O$ in five coordinates. So $P_0$ is also a permuted copy of $O$, with the same function $f$. The only such copies are $O$ and $O'$, and their marginals differ in four coordinates. Hence $P_0=P_1=P$.
+
+\emph{Step 3. The general case.} Let $L$ be the law in the proof of Lemma~\ref{support}. It has the marginals of $P$, and $\E_Lf\ge\E_Pf$. By Theorem~\ref{main} for $L$ and tightness of $(P,f)$, both expectations are equal and $(L,f)$ is tight. By Step~2 we may assume that $L=O$ and $f=\lambda f_{2,2}$. Let $T_1,\dots,T_4$ be the sets $\{u_r,v_s,w\}$, and put
+\[
+ H(S)=8\,\bigl(4-f_{2,2}(S)\bigr)+\sum_{q=1}^4\bigl(|S\cap T_q|-1\bigr).
+\]
+A set that meets exactly $m$ of the $T_q$ has $H(S)\ge7(4-m)$. So $H\ge0$, and $H(S)=0$ only if $S$ meets every $T_q$ in exactly one element, that is, if $S$ is $\{w\}$, $\{u_1,u_2\}$ or $\{v_1,v_2\}$. Now $\E_PH=\E_OH=0$, because $P$ and $O$ have the same marginals and the same expectation of $f_{2,2}$. Hence $P$ is supported on these three sets, and its marginals give $P=O$.
+
+This determines all tight pairs, and the first statement of the theorem follows, since a law attaining $f^+(x)$ exists. If $P$ is any such law, then $P$ is a permuted copy of $O$ that belongs to the same function and has the marginals $x$. By the end of Step~2 there is only one.
+\end{proof}
+
+\section{The formal proof}\label{formal}
+
+Theorems~\ref{main}, \ref{family} and \ref{equal} and Corollaries~\ref{ratio} and \ref{seven} are formalized in Lean~4 \cite{lean} (version 4.27.0). The development has two layers.
+
+The first uses only the core library. It encodes subsets of $N$ as numbers below $32$ and proves the statement over an arbitrary linearly ordered field. It contains the reduction of Section~\ref{reduce}, the classification into $31$ families, the subdivision, all $14{,}797$ certificates, the transport by permutations, and the argument of Section~\ref{eqsec} with its $1{,}704$ further certificates. Minimization by compactness in Lemma~\ref{support} is replaced by a finite argument that works over any ordered field. The certificates are evaluated by the kernel. Compiled code is not trusted.
+
+The second layer states the results in the vocabulary of Mathlib, with real numbers, finite sets, \texttt{Monotone} and suprema. The file \texttt{Defs.lean} contains the definitions, for an arbitrary finite ground set~$\iota$. The file \texttt{GapFive.lean} derives Theorem~\ref{main} and Corollary~\ref{ratio} from the first layer. The file \texttt{Extremal.lean} does the same for Theorem~\ref{equal}. The file \texttt{Blocks3.lean} proves Theorem~\ref{family} and Corollary~\ref{seven} directly, following Section~\ref{fam}. To know what has been proved, one only has to read the definitions and the statements of the theorems in Table~\ref{corr}.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{lp{0.60\linewidth}}
+\toprule
+Name in Lean & Meaning\\
+\midrule
+\texttt{IsLaw P} & $P(S)\ge0$ for all $S\subseteq\iota$, and $\sum_SP(S)=1$\\
+\texttt{expect P f} & $\sum_SP(S)f(S)$\\
+\texttt{marginal P i} & $\sum_{S\ni i}P(S)$\\
+\texttt{PairwiseIndep P} & $\sum_{S\ni i,j}P(S)=p_ip_j$ for all $i\ne j$\\
+\texttt{Admissible f} & $f\ge0$, $f$ monotone, $f(S\cup T)+f(S\cap T)\le f(S)+f(T)$\\
+\texttt{concaveClosure f x} & $f^+(x)$, as a supremum\\
+\texttt{pairwiseClosure f x} & $f^{++}(x)$, as a supremum\\
+\texttt{ratios $\iota$} & the set of all $f^+(x)/f^{++}(x)$ with $f$ admissible, $x\in[0,1]^\iota$, $f^{++}(x)>0$\\
+\midrule
+\texttt{simultaneous} & Theorem~\ref{main}\\
+\texttt{gap\_five} & Corollary~\ref{ratio}: the greatest element of \texttt{ratios (Fin 5)} is $416/311$\\
+\texttt{three\_blocks} & Theorem~\ref{family}\\
+\texttt{corollary\_four} & Corollary~\ref{seven}: on $6m+1$ elements some ratio is at least $27m/(19m+1)$\\
+\texttt{equality} & all tight pairs $(P,f)$, for a law $P$ and admissible $f$\\
+\texttt{extremal} & Theorem~\ref{equal}: the ratio is $416/311$ if and only if $f$ is a positive multiple of \texttt{f$_0$} $=f_{2,2}$ and $x=\texttt{x}_0$, up to one permutation\\
+\texttt{extremal\_law} & Theorem~\ref{equal}: at such a pair exactly one law attains $f^+(x)$\\
+\bottomrule
+\end{tabular}
+\caption{Definitions and theorems of the formal statement.}\label{corr}
+\end{table}
+
+These theorems depend only on the three standard axioms of Lean (propositional extensionality, choice and quotient soundness). Four files of the first layer with a deliberately altered certificate or statement are rejected, as they should be. The bounds of Table~\ref{tab} were also checked in the first layer, one value of $n$ at a time.
+
+Lean proofs of the bound $4/3$ for $n\le3$ and of the lower bound $640/479$ for $n=5$ have been published before \cite{gdm,iiis,ol}. They do not address the exact value for $n=5$.
+
+\section{Observations and questions}\label{open}
+
+The remarks in this section are numerical and are not used elsewhere.
+
+For a law $P$ let $c(P)$ be the largest constant for which some pairwise independent $Q$ with the marginals of $P$ satisfies $\E_Qf\ge c(P)\,\E_Pf$ for all admissible $f$. This is a linear program. We computed $c(P)$ for the laws supported on antichains of two or three sets with masses on a regular grid ($9{,}507$ laws in $43$ classes, with steps $1/40$ and $1/26$). The value fell below $3/4$ for one class only, that of $\{1\},\{2,3\},\{4,5\}$, and there at $14$ of the $300$ grid points, around the law $O$. Among $16{,}100$ random laws on the $46$ classes of four sets there was none below $3/4$. On the other hand, local minimization reached $3/4$ on each of the $29$ families that have at least two sets. By Lemma~\ref{three} the value is at least $3/4$ at all vertices of the subdivision except $O$ and $O'$. The value $4/3$ is thus typical, and the excess in dimension five seems to come from a small neighbourhood of one configuration. This may explain why the conjecture looked plausible.
+
+For $n=6$ and $n=7$ we also searched over functions and marginals without assuming a block structure, from about $9{,}200$ and $2{,}800$ starting points. The best values found were those of Table~\ref{tab}.
+
+\begin{question}
+Is $G(6)=311/230$?
+\end{question}
+
+Three blocks are not optimal for all $n$. For $n=14$ the best bound from Theorem~\ref{family} is $116396/83753=1.389753$, with $k=7$ and $l=6$, whereas coverage by four blocks of sizes $5,5,2,2$ gives $1892637400/1361777119=1.389829$. The certificate for the latter was checked in integer arithmetic only.
+
+\begin{question}
+For which $n$ does the optimal number of blocks increase, and does some block structure always attain $G(n)$?
+\end{question}
+
+The method of this paper does not extend directly to $n=6$. The number of families and the depth of the subdivision both grow, and an exact candidate for the extremal laws is needed in advance, since these laws must be vertices of the subdivision.
+
+\section*{Code and data}
+
+The certificates, the checking programs and the Lean files are available at \url{https://github.com/Jehu-Lara/pairwise-gap-five}, with instructions to rebuild the formal proof from the sources.
+
+\section*{Use of artificial intelligence}
+
+The mathematics, the programs, the formal proof and the text of this paper were produced by AI systems under the direction of Jehu Lara, who is responsible for its release. OpenAI GPT-6.3 Astra found the certificates and wrote the first version of the proof of Theorem~\ref{main} (19 December 2026). Anthropic Claude Opus~5.6 completed the formal proof, found Theorems~\ref{family} and \ref{equal} and wrote the present text (21--23 December 2026). No person has checked the arguments line by line. The numerical statements of Section~\ref{open} are not covered by the formal proof.
+
+\appendix
+\section{The 31 families}\label{list}
+
+A set is written as the string of its elements, so $245$ stands for $\{2,4,5\}$. The columns give the number of final simplices, the number of distinct certificates and the largest depth of the subdivision.
+
+\begin{center}\footnotesize
+\begin{tabular}{clrrr}
+\toprule
+ & Family & Simplices & Certificates & Depth\\
+\midrule
+00 & $\emptyset$ & 1 & 1 & 0 \\
+01 & $1,\ 2,\ 3,\ 4,\ 5$ & 338 & 494 & 12 \\
+02 & $1,\ 2,\ 3,\ 45$ & 79 & 159 & 10 \\
+03 & $1,\ 2,\ 34,\ 35,\ 45$ & 464 & 657 & 14 \\
+04 & $1,\ 2,\ 345$ & 16 & 39 & 7 \\
+05 & $1,\ 23,\ 24,\ 34,\ 25$ & 542 & 850 & 14 \\
+06 & $1,\ 23,\ 24,\ 25,\ 345$ & 295 & 473 & 13 \\
+07 & $1,\ 23,\ 245,\ 345$ & 54 & 125 & 8 \\
+08 & $1,\ 234,\ 235,\ 245,\ 345$ & 210 & 372 & 10 \\
+09 & $1,\ 2345$ & 4 & 9 & 2 \\
+10 & $12,\ 13,\ 23,\ 14,\ 15,\ 245$ & 948 & 1182 & 16 \\
+11 & $12,\ 13,\ 23,\ 14,\ 25,\ 345$ & 1681 & 1888 & 21 \\
+12 & $12,\ 13,\ 23,\ 14,\ 45$ & 255 & 454 & 13 \\
+13 & $12,\ 13,\ 14,\ 234,\ 25,\ 345$ & 1140 & 1368 & 16 \\
+14 & $12,\ 13,\ 14,\ 15,\ 2345$ & 96 & 231 & 9 \\
+15 & $12,\ 13,\ 24,\ 35,\ 45$ & 392 & 655 & 13 \\
+16 & $12,\ 13,\ 24,\ 235,\ 145$ & 100 & 251 & 11 \\
+17 & $12,\ 13,\ 234,\ 235,\ 145,\ 245$ & 1241 & 1407 & 16 \\
+18 & $12,\ 13,\ 145,\ 2345$ & 30 & 78 & 6 \\
+19 & $12,\ 34,\ 135,\ 235,\ 145$ & 125 & 255 & 10 \\
+20 & $12,\ 134,\ 234,\ 135,\ 145,\ 345$ & 928 & 1108 & 17 \\
+21 & $12,\ 134,\ 234,\ 135,\ 245,\ 345$ & 1224 & 1373 & 17 \\
+22 & $12,\ 134,\ 135,\ 145,\ 2345$ & 118 & 227 & 9 \\
+23 & $12,\ 1345,\ 2345$ & 10 & 27 & 4 \\
+24 & $123,\ 124,\ 134,\ 125,\ 345$ & 84 & 214 & 11 \\
+25 & $123,\ 124,\ 134,\ 125,\ 2345$ & 75 & 165 & 9 \\
+26 & $123,\ 124,\ 125,\ 1345,\ 2345$ & 85 & 198 & 9 \\
+27 & $123,\ 124,\ 135,\ 245,\ 345$ & 205 & 389 & 12 \\
+28 & $123,\ 1245,\ 1345,\ 2345$ & 30 & 77 & 7 \\
+29 & $1234,\ 1235,\ 1245,\ 1345,\ 2345$ & 16 & 70 & 4 \\
+30 & $12345$ & 1 & 1 & 0 \\
+\midrule
+ & Total & 10,787 & 14,797 & \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{thebibliography}{99}\small
+\bibitem{adsy} S. Agrawal, Y. Ding, A. Saberi and Y. Ye, Price of correlations in stochastic optimization, \emph{Operations Research} \textbf{60} (2012), no.~1, 150--162. \href{https://doi.org/10.1287/opre.1110.1011}{doi:10.1287/opre.1110.1011}
+\bibitem{ccpv} G. Calinescu, C. Chekuri, M. P\'al and J. Vondr\'ak, Maximizing a monotone submodular function subject to a matroid constraint, \emph{SIAM Journal on Computing} \textbf{40} (2011), no.~6, 1740--1766. \href{https://doi.org/10.1137/080733991}{doi:10.1137/080733991}
+\bibitem{cvz} C. Chekuri, J. Vondr\'ak and R. Zenklusen, Submodular function maximization via the multilinear relaxation and contention resolution schemes, \emph{SIAM Journal on Computing} \textbf{43} (2014), no.~6, 1831--1879. \href{https://doi.org/10.1137/110839655}{doi:10.1137/110839655}
+\bibitem{gdm} Google DeepMind, Formal Papers, folder \href{https://github.com/google-deepmind/formal-papers/tree/main/PaperLib/Optimization/Submodular/CorrelationGap}{CorrelationGap}, and Formal Papers 2026, folder \href{https://github.com/google-deepmind/formal-papers-2026/tree/main/arxiv/2606.19663}{2606.19663}, software repositories, consulted on 22 December 2026.
+\bibitem{hklv} E. Husi\'c, Z. K. Koh, G. Loho and L. A. V\'egh, On the correlation gap of matroids, \emph{Mathematical Programming} \textbf{210} (2025), 407--456. \href{https://doi.org/10.1007/s10107-024-02116-w}{doi:10.1007/s10107-024-02116-w}
+\bibitem{iiis} iiis-lean, \href{https://github.com/iiis-lean/FinitePairwiseCoverageGap}{FinitePairwiseCoverageGap}, software repository, consulted on 22 December 2026.
+\bibitem{lean} L. de Moura and S. Ullrich, The Lean 4 theorem prover and programming language, in \emph{Automated Deduction -- CADE 28}, Lecture Notes in Computer Science 12699, Springer, 2021, 625--635. \href{https://doi.org/10.1007/978-3-030-79876-5_37}{doi:10.1007/978-3-030-79876-5\_37}
+\bibitem{lm} M. Laval-Mullen, Proof of the four-element pairwise-independent correlation gap, manuscript, July 2026. \href{https://github.com/max-lavalmullen/four-element-correlation-gap}{github.com/max-lavalmullen/four-element-correlation-gap}
+\bibitem{lw} M. Luby and A. Wigderson, Pairwise independence and derandomization, \emph{Foundations and Trends in Theoretical Computer Science} \textbf{1} (2006), no.~4, 237--301. \href{https://doi.org/10.1561/0400000009}{doi:10.1561/0400000009}
+\bibitem{mm} Machina Mathematica, The pairwise independent correlation gap: an exact worst case $4/3$ at $n=4$ outside the known regions, and a lower bound $416/311$ at $n=5$, online report, 2026. The original page was no longer available on 22 December 2026. The bound is recorded in the entry of \href{https://aiproofwatch.com/problems/pairwise-independent-correlation-gap}{AI Proof Watch}.
+\bibitem{ol} Olangu, \href{https://github.com/Olangu/pairwise-correlation-gap-lean}{pairwise-correlation-gap-lean}, software repository, August 2026, consulted on 23 December 2026.
+\bibitem{r} A. Ramachandra, Dimension dependent correlation gap bounds under restricted independence, preprint, 2026. \href{https://arxiv.org/abs/2609.02659}{arXiv:2609.02659}
+\bibitem{rn23} A. Ramachandra and K. Natarajan, Tight probability bounds with pairwise independence, \emph{SIAM Journal on Discrete Mathematics} \textbf{37} (2023), no.~2, 516--555. \href{https://doi.org/10.1137/21M1408294}{doi:10.1137/21M1408294}
+\bibitem{rn25} A. Ramachandra and K. Natarajan, Pairwise independent correlation gap, \emph{Operations Research Letters} \textbf{60} (2025), 107255. \href{https://doi.org/10.1016/j.orl.2025.107255}{doi:10.1016/j.orl.2025.107255}
+\bibitem{rn26} A. Ramachandra and K. Natarajan, Counterexample to a conjecture on the pairwise independent correlation gap using AI, \emph{Operations Research Letters} \textbf{70} (2027), 107538. \href{https://doi.org/10.1016/j.orl.2026.107538}{doi:10.1016/j.orl.2026.107538}
+\bibitem{yan} Q. Yan, Mechanism design via correlation gap, in \emph{Proceedings of the 22nd Annual ACM-SIAM Symposium on Discrete Algorithms}, 2011, 710--719. \href{https://doi.org/10.1137/1.9781611973082.56}{doi:10.1137/1.9781611973082.56}
+\end{thebibliography}
+\end{document}

@@ -1,0 +1,18 @@
+name = "correlation_gap_five"
+version = "2.1.0"
+defaultTargets = ["Core", "Statement"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.27.0"
+
+[[lean_lib]]
+name = "Core"
+srcDir = "lean/core"
+roots = ["Minimum", "Check", "Supports", "Table", "Walk", "Lower", "Tablas", "Fast", "Dec", "Main", "Final", "Exact", "D00", "D01", "D02", "D03", "D04", "D05", "D06", "D07", "D08", "D09", "D10", "D11", "D12", "D13", "D14", "D15", "D16", "D17", "D18", "D19", "D20", "D21", "D22", "D23", "D24", "D25", "D26", "D27", "D28", "D29", "D30", "L05", "L06", "L07", "L08", "L09", "L10", "L11", "L12", "L13", "Sharp", "Face", "V0", "V1", "V2", "V3", "Pairs", "Equal"]
+
+[[lean_lib]]
+name = "Statement"
+srcDir = "lean/statement"
+roots = ["Defs", "GapFive", "Extremal", "Blocks3"]
