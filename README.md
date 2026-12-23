@@ -85,7 +85,7 @@ A certificate file `check/data/NN.json.gz` contains the family `support` (as bit
 
 ## Use of artificial intelligence
 
-The mathematics, the programs, the Lean files and the paper were produced by AI systems (OpenAI GPT-6.3 Astra and Anthropic Claude Opus 5.6) under the direction of Jehu Lara. No person has checked the arguments line by line. Corrections are welcome as issues in this repository.
+The mathematics, the programs, the Lean files and the paper were produced by AI systems (OpenAI GPT-6.3 Astra and Anthropic Claude Opus 5.6) under the direction of Jehu Lara. Claude Opus 5.5 and Gemini 4 Neon commented on some earlier drafts. No person has checked the arguments line by line. Corrections are welcome as issues in this repository.
 
 ## License
 
